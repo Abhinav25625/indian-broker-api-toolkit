@@ -44,6 +44,34 @@ community-run, so those two strings are the least formal facts in this repo.
 | Column meanings (EXCH_ID, SEGMENT, INSTRUMENT, UNDERLYING_SYMBOL, SYMBOL_NAME, DISPLAY_NAME, SERIES, LOT_SIZE, SM_EXPIRY_DATE, STRIKE_PRICE, OPTION_TYPE) | same | Column Description table, e.g. "`OPTION_TYPE` \| `CE` (Call) or `PE` (Put)" |
 | Instrument values OPTIDX / OPTSTK / FUTIDX / FUTSTK / EQUITY | https://docs.dhanhq.co/api/v2/annexure | Table "Instrument": "`OPTIDX` Options of Index", "`FUTSTK` Futures of Stock", "`EQUITY` Equity" |
 | Real CSV header (test fixture) | https://images.dhan.co/api-data/api-scrip-master-detailed.csv (first 4 KB only) | `EXCH_ID,SEGMENT,SECURITY_ID,ISIN,INSTRUMENT,UNDERLYING_SECURITY_ID,UNDERLYING_SYMBOL,SYMBOL_NAME,DISPLAY_NAME,INSTRUMENT_TYPE,SERIES,LOT_SIZE,SM_EXPIRY_DATE,STRIKE_PRICE,OPTION_TYPE,...` (header only; every fixture row is invented) |
+| Place Order: required fields | https://docs.dhanhq.co/api/v2/orders/place-order (Markdown: https://docs.dhanhq.co/markdown/api/v2/orders/place-order.md) | Request Body Parameters table, "Required = Yes" for transactionType, exchangeSegment, productType, orderType, validity, securityId, quantity; "No" for dhanClientId, correlationId, disclosedQuantity, price, triggerPrice, afterMarketOrder, amoTime, algoId |
+| Place Order: types | same | "\| securityId \| string \| Yes \| Exchange standard ID for each scrip." / "\| quantity \| int \| Yes \| Number of shares for the order" / "\| price \| float \| No \|" / "\| afterMarketOrder \| boolean \| No \|" |
+| Place Order: enum values | same | "Values: `BUY`, `SELL`." / "`NSE_EQ`, `NSE_FNO`, `NSE_COMM`, `BSE_EQ`, `BSE_FNO`, `MCX_COMM`." / "`CNC`, `INTRADAY`, `MARGIN`, `MTF`." / "`LIMIT`, `MARKET`, `STOP_LOSS`, `STOP_LOSS_MARKET`." / "`DAY`, `IOC`." / "`PRE_OPEN`, `OPEN`, `OPEN_30`, `OPEN_60`." |
+| Place Order: correlationId format | same | "Max 30 chars, Allowed: a-zA-Z0-9-_." |
+| Place Order: triggerPrice | same | "Price at which order is triggered (for SL-M & SL-L)" |
+| Place Order: disclosedQuantity | same | "Number of shares visible (keep >30% of quantity)" |
+| Place Order: sample sends price 0 for a MARKET order | same | `"orderType": "MARKET", ... "price": 0, "triggerPrice": 0, "afterMarketOrder": false` |
+| Place Order: static IP | same + https://docs.dhanhq.co/markdown/api/v2/authentication.md | "Whitelist your static IP. Orders only go through from it." / "Static IP is only required while using Order Placement APIs including Orders and Super Order." |
+| Access token life | https://docs.dhanhq.co/markdown/api/v2/authentication.md | "Generate Access Token / API Key to generate an Access Token valid for 24 hours" |
+| Place Order status codes | place-order page | "\| 400 \| Bad Request \|" (the DH code is in the response body, see the error body shape above) |
+| Exchange segment names | https://docs.dhanhq.co/markdown/api/v2/annexure.md | Table "Exchange Segment": `NSE_EQ`, `NSE_FNO`, `BSE_EQ`, `MCX_COMM`, `BSE_FNO` (annexure has no NSE_COMM row, the Place Order page does) |
+| EXCH_ID / SEGMENT values in the scrip master | https://docs.dhanhq.co/markdown/api/v2/instruments.md | "`EXCH_ID` \| Exchange - `NSE` `BSE` `MCX`" / "`SEGMENT` \| `C` (Currency), `D` (Derivatives), `E` (Equity), `M` (Commodity)" (mapping NSE_FNO to NSE/D etc. is the tool's reading of these two tables) |
+| Lot size column | same | "`LOT_SIZE` \| Lot Size" |
+| DH-905 case: wrong price for the order type (Super Order) | https://github.com/dhan-oss/DhanHQ-py/issues/119 | `'error_code': 'DH-905', ... 'error_message': 'Invalid Price for orderType'`; Dhan maintainer: "this looks like a miss on the library" (the SDK required price > 0 for a MARKET leg) |
+| DH-905 case: wrong HTTP method/headers (not an order) | https://github.com/dhan-oss/DhanHQ-py/issues/108 | Dhan: "The error you were seeing (`DH-905 Missing required fields`) was because the endpoint expects a `GET` request with only the `access-token` header" |
+| DH-905 case: lot size (forum) | https://madefortrade.in/t/45959 | Dhan staff: "for F&O, quantity needs to be a multiple of lot size to place the order" (asker then: "now I can place order") |
+| DH-905 case: MARKET with a price (forum) | https://madefortrade.in/t/38454 | Dhan staff: "If you want to place market order, then keep price as 0" |
+| DH-905 case: LIMIT with price 0, AMO flag (forum) | https://madefortrade.in/t/45266 | Dhan staff: "You need to add after_market_order as true in case you are trying to place AMO order." |
+| DH-905 case: AMO flag / amoTime (forum) | https://madefortrade.in/t/44444 | Dhan staff: "Looks like you are trying to place afterMarketOrder when markets are on." |
+| DH-905 case: invalid orderType "SL" (forum) | https://madefortrade.in/t/58649 | Dhan staff: "please ensure that the orderType in the payload is set to STOP_LOSS instead of SL" |
+| DH-905 case: BUY stop-loss price vs trigger (forum) | https://madefortrade.in/t/58649 | Dhan staff: "the trigger price should be lower than the price you specify" (BUY above market) |
+| DH-906 case: SELL stop price vs trigger (forum) | https://madefortrade.in/t/90739 | Dhan error message: "Trigger Price should be greater than Price" (third-party library user; SELL, price above trigger) |
+| DH-906 case: SLM on options (forum) | https://madefortrade.in/t/63567 | Dhan staff: "SLM orders are not allowed for the Options segment" (message "Basic Validation Failed") |
+| DH-905 case: correlationId over 30 chars (forum, Super Order) | https://madefortrade.in/t/56911 and https://madefortrade.in/t/56977 | Dhan staff: "The correlation ID for super order should be <= 30 characters" |
+| BO / CO product types phased out (forum) | https://madefortrade.in/t/52615 | Dhan staff: "We are phasing our bracket orders due to its limitations" |
+| DH-905 "Invalid IP" (forum, 2026) | https://madefortrade.in/t/63927 and https://madefortrade.in/t/63464 | `"errorCode":"DH-905","errorMessage":"Invalid IP"`; the docs do not name this code |
+
+Forum rows above (madefortrade.in) are Dhan staff replies in a community forum, not documentation; they were read on 14 Dec 2026 and can go out of date.
 
 Not verified, therefore not in the code: any Kite message for a wrong api_key, the exact query
 parameters Kite appends besides request_token (the tool parses `status` and `action` if present

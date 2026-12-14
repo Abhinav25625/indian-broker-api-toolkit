@@ -9,6 +9,7 @@ A small set of tested helpers for common Zerodha Kite Connect and Dhan API probl
 | `toolkit/kite_login_check.py` | Diagnose Kite "Invalid checksum" / "Token is invalid or has expired" login errors |
 | `toolkit/dhan_security_id.py` | Find Dhan security IDs (equity, options, futures) from the official scrip master |
 | `toolkit/dhan_errors.py` | Explain Dhan error codes (DH-901 to DH-910, data API 800 to 814) |
+| `toolkit/dhan_order_check.py` | Check a Dhan place-order payload offline for the usual DH-905 / DH-906 causes |
 | `toolkit/rate_limiter.py` | Thread-safe token-bucket limiter for any broker SDK |
 
 ## Install
@@ -59,6 +60,19 @@ python -m toolkit.dhan_errors --list
 from toolkit.dhan_errors import explain
 info = explain("DH-904")   # official wording + things to check
 ```
+
+### Dhan order check (DH-905 / DH-906)
+
+```bash
+python -m toolkit.dhan_order_check order.json              # or "-" to read stdin
+python -m toolkit.dhan_order_check --field transactionType=BUY --field quantity=75 ...
+python -m toolkit.dhan_order_check --offline-skip-master order.json   # no scrip-master download
+python -m toolkit.dhan_order_check --example-bad            # built-in broken payload, dummy values
+```
+
+It checks the body you are about to POST to `/v2/orders` against Dhan's Place Order page: the seven required fields, the exact upper-case enum values, the field types (`securityId` is a string, `quantity` an int, `afterMarketOrder` a real boolean), the `correlationId` format, `triggerPrice` for stop-loss orders, `price` for LIMIT, and `disclosedQuantity`. With the scrip master (same cache as `dhan_security_id`) it also checks that the `securityId` belongs to the `exchangeSegment` and that `quantity` is a multiple of the lot size. Output is `OK:` / `PROBLEM:` / `NOTE:` lines; a PROBLEM names DH-905 or DH-906 only where the docs or a confirmed case support it. Exit code 1 means problems were found.
+
+It never sends a request and never needs an access token. It cannot see the static IP whitelist, token expiry, market hours or margin: only Dhan checks those. Passing is not a guarantee that Dhan accepts the order.
 
 ### Rate limiter
 
