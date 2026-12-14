@@ -155,6 +155,7 @@ def _live_exchange(api_key: str, request_token: str, api_secret: str) -> None:
                 print(f"   - {item}")
         return
     print("Live call succeeded: the session was created. (The access token is not printed.)")
+    print("Note: this used up the request_token. Log in again to get a new one for your own app.")
 
 
 def run(args: argparse.Namespace) -> int:

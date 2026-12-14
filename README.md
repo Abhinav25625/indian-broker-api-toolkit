@@ -19,7 +19,7 @@ cd indian-broker-api-toolkit
 pip install -e ".[dev]"      # add ".[kite]" or ".[dhan]" only for live SDK calls
 ```
 
-Python 3.11+.
+Python 3.11+ (CI runs 3.11 to 3.14).
 
 ## Quick start
 

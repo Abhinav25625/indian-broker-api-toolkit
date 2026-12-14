@@ -18,7 +18,9 @@ import argparse
 import csv
 import datetime as dt
 import os
+import ssl
 import sys
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -58,8 +60,16 @@ class Instrument:
     def __str__(self) -> str:
         extra = f" exp {self.expiry}" if self.expiry else ""
         if self.option_type and self.option_type != "XX":
-            extra += f" {self.strike} {self.option_type}"
+            extra += f" {_num(self.strike)} {self.option_type}"
         return f"{self.security_id}  {self.exch_id}/{self.instrument}  {self.display_name}{extra}"
+
+
+def _num(text: str) -> str:
+    """'20000.00000' -> '20000', '65.0' -> '65'; anything unparsable is returned as is."""
+    try:
+        return f"{float(text):g}"
+    except ValueError:
+        return text
 
 
 def _to_instrument(row: dict[str, str]) -> Instrument:
@@ -176,10 +186,28 @@ def cache_path(cache_dir: Path, today: dt.date | None = None) -> Path:
     return cache_dir / f"api-scrip-master-detailed-{today.isoformat()}.csv"
 
 
+def _ssl_context() -> ssl.SSLContext:
+    """Default verified context; uses certifi's CA bundle when it is installed."""
+    try:
+        import certifi  # optional
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
+
+
 def _http_download(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "indian-broker-api-toolkit"})
-    with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - fixed https URL
-        return resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=60, context=_ssl_context()) as resp:  # noqa: S310
+            return resp.read()
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, ssl.SSLCertVerificationError):
+            raise OSError(
+                "certificate check failed while downloading the scrip master. Your Python has "
+                "no CA certificates: run 'pip install certifi', or on macOS with the python.org "
+                "installer run 'Install Certificates.command' from the Python folder."
+            ) from exc
+        raise
 
 
 def get_scrip_master(
@@ -248,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(result)
-    print(f"security_id={result.security_id} lot_size={result.lot_size}")
+    print(f"security_id={result.security_id} lot_size={_num(result.lot_size)}")
     return 0
 
 
