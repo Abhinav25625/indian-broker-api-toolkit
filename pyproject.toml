@@ -1,0 +1,26 @@
+[project]
+name = "indian-broker-api-toolkit"
+version = "0.1.0"
+description = "Small, tested helpers for common Zerodha Kite Connect and Dhan API problems."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+kite = ["kiteconnect"]
+dhan = ["dhanhq"]
+
+[tool.setuptools]
+packages = ["toolkit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
