@@ -21,7 +21,9 @@ import argparse
 import hashlib
 import os
 import re
+import shutil
 import sys
+import textwrap
 from urllib.parse import parse_qs, quote, urlparse
 
 LOGIN_URL = "https://kite.zerodha.com/connect/login?v=3&api_key={api_key}"
@@ -136,6 +138,14 @@ def explain_error(error_type: str | None, message: str) -> tuple[str, str] | Non
     return None
 
 
+
+def _say(label: str, text: str) -> None:
+    """Print 'label text' wrapped to the terminal width, continuation lines indented."""
+    width = max(60, min(100, shutil.get_terminal_size((100, 24)).columns))
+    pad = " " * len(label)
+    print(textwrap.fill(text, width=width, initial_indent=label, subsequent_indent=pad,
+                        break_on_hyphens=False))
+
 def _live_exchange(api_key: str, request_token: str, api_secret: str) -> None:
     try:
         from kiteconnect import KiteConnect  # lazy: only needed for the live step
@@ -148,7 +158,8 @@ def _live_exchange(api_key: str, request_token: str, api_secret: str) -> None:
         print(f"Live call failed: {type(exc).__name__}: {exc}")
         hint = explain_error(type(exc).__name__, str(exc))
         if hint:
-            print(f"  Likely cause: {hint[0]}\n  What to do:   {hint[1]}")
+            _say("  Likely cause: ", hint[0])
+            _say("  What to do:   ", hint[1])
         else:
             print("  Not a message this tool knows. Work through the checklist:")
             for item in CHECKLIST:
@@ -214,7 +225,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.explain:
         hint = explain_error(None, args.explain)
         if hint:
-            print(f"Likely cause: {hint[0]}\nWhat to do:   {hint[1]}")
+            _say("Likely cause: ", hint[0])
+            _say("What to do:   ", hint[1])
         else:
             print(f"Unknown message: {args.explain!r}. Checklist:")
             for item in CHECKLIST:
