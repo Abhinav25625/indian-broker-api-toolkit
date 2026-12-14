@@ -68,6 +68,7 @@ python -m toolkit.dhan_order_check order.json              # or "-" to read stdi
 python -m toolkit.dhan_order_check --field transactionType=BUY --field quantity=75 ...
 python -m toolkit.dhan_order_check --offline-skip-master order.json   # no scrip-master download
 python -m toolkit.dhan_order_check --example-bad            # built-in broken payload, dummy values
+python -m toolkit.dhan_order_check --offline-skip-master --lot-size 75 order.json   # lot check without the master
 ```
 
 It checks the body you are about to POST to `/v2/orders` against Dhan's Place Order page: the seven required fields, the exact upper-case enum values, the field types (`securityId` is a string, `quantity` an int, `afterMarketOrder` a real boolean), the `correlationId` format, `triggerPrice` for stop-loss orders, `price` for LIMIT, and `disclosedQuantity`. With the scrip master (same cache as `dhan_security_id`) it also checks that the `securityId` belongs to the `exchangeSegment` and that `quantity` is a multiple of the lot size. Output is `OK:` / `PROBLEM:` / `NOTE:` lines; a PROBLEM names DH-905 or DH-906 only where the docs or a confirmed case support it. Exit code 1 means problems were found.

@@ -224,8 +224,11 @@ def test_example_bad_is_broken_and_offline(capsys):
     out = capsys.readouterr().out
     assert rc == 1
     assert "PROBLEM:" in out and "OK:" in out
-    assert "securityId" in out and "quantity" in out and "triggerPrice" in out
-    assert "scrip-master checks" in out  # skipped, no download
+    order = [out.index(k) for k in ("orderType MARKET with price", "productType is 'INTRA'",
+                                    "amoTime is set", "correlationId", "lot size 75")]
+    assert order == sorted(order)
+    assert "securityId is" not in out and "the docs say int" not in out
+    assert out.rstrip().endswith("5 problem(s) found. Fix these before sending.")
 
 
 def test_cli_file_and_exit_code(tmp_path, capsys):
@@ -257,3 +260,22 @@ def test_token_never_printed(capsys):
     p["access-token"] = "SECRET-TOKEN-VALUE"
     c.run(p, None)
     assert "SECRET-TOKEN-VALUE" not in capsys.readouterr().out
+
+
+def test_lot_size_flag_without_master():
+    _, problems, _ = c.check_payload(good(quantity=70), None, lot_size=75)
+    assert any("lot size 75" in x and "45959" in x for x in problems)
+    ok, problems, _ = c.check_payload(good(quantity=150), None, lot_size=75)
+    assert problems == [] and any("multiple of the lot size 75" in x for x in ok)
+
+
+def test_lot_size_cli(capsys):
+    args = ["--offline-skip-master", "--lot-size", "75", "--field", "quantity=70"]
+    f = ["transactionType=BUY", "exchangeSegment=NSE_FNO", "productType=MARGIN",
+         "orderType=MARKET", "validity=DAY", "securityId=\"70001\""]
+    assert c.main(args + [x for p in f for x in ("--field", p)]) == 1
+    assert "lot size 75" in capsys.readouterr().out
+
+
+def test_intra_hint():
+    assert any("INTRADAY" in x and "39052" in x for x in problems_of(good(productType="INTRA")))
