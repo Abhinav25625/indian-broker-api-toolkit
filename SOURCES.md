@@ -1,7 +1,7 @@
 # Sources
 
 Every broker fact encoded in this repo, with the official page it came from and the exact line.
-Checked 14 Dec 2026. Anything that could not be verified was left out.
+Checked 14 Dec 2026 (Upstox section: 18 Dec 2026). Anything that could not be verified was left out.
 
 ## Zerodha Kite Connect
 
@@ -72,6 +72,26 @@ community-run, so those two strings are the least formal facts in this repo.
 | DH-905 "Invalid IP" (forum, 2026) | https://madefortrade.in/t/63927 and https://madefortrade.in/t/63464 | `"errorCode":"DH-905","errorMessage":"Invalid IP"`; the docs do not name this code |
 
 Forum rows above (madefortrade.in) are Dhan staff replies in a community forum, not documentation; they were read on 14 Dec 2026 and can go out of date.
+
+## Upstox (Error 1010 / browser_signature_banned)
+
+Read 18 Dec 2026, read-only (public community JSON, public GitHub). The community is run by Upstox and the quoted replies are by staff accounts (`Ketan`, forum title "Developer @ Upstox", and `Anand_Sajankar`), not documentation, so they can go out of date. `toolkit/upstox_ua_check.py` only uses the rows marked CONFIRMED.
+
+| Fact | URL | Exact quoted line |
+|---|---|---|
+| Cause: urllib's default User-Agent (CONFIRMED, staff) | https://community.upstox.com/t/18023 | "Cloudflare error 1010 (browser_signature_banned) isn't a block on your account or token. It's triggered by how the request looks: Python urllib's default User-Agent (Python-urllib/3.x) gets blocked." |
+| Fix: descriptive User-Agent, non-SDK clients allowed (CONFIRMED, staff) | https://community.upstox.com/t/18023 | "Non-SDK clients: These are allowed. Send a descriptive User-Agent (for example MyApp/1.0) along with Accept: application/json and Authorization: Bearer <token>. The requests library, as used in the documented sample code, works too." |
+| Same fix with code (CONFIRMED, staff) | https://community.upstox.com/t/18287 | "It's triggered by how the request looks, most commonly Python urllib's default User-Agent (Python-urllib/3.x). To fix it, send a descriptive User-Agent header:" followed by `"User-Agent": "MyApp/1.0",` in a urllib `Request(url, headers={...})` |
+| Not account, token, entitlement (CONFIRMED, staff) | https://community.upstox.com/t/18287 | "It isn't a block on your account, token or app, and no extra activation or entitlement is needed." |
+| Not the cloud server's IP (CONFIRMED, staff) | https://community.upstox.com/t/18464 | "This isn't related to your account or your Oracle Cloud IP." |
+| WebSocket 403 is a separate problem (CONFIRMED, staff) | https://community.upstox.com/t/18464 | "The handshake 403 is separate from Cloudflare." |
+| Works on other endpoints (CONFIRMED, staff) | https://community.upstox.com/t/18999 | "Yes, the same fix applies to the Market Status endpoint, and the Analytics Token supports it." |
+| User result: urllib blocked, own UA works (user-reported) | https://community.upstox.com/t/16758 | "Python diagnostic request \| Python-urllib/3.12 \| HTTP 403, Cloudflare Error 1010, browser_signature_banned" / "Production application request \| CapitalMarketScanner/0.2 (+local research dashboard) \| HTTP 200, one candle returned" |
+| Staff confirm the fix worked | https://community.upstox.com/t/17890 | "Yes. Cloudflare blocked the request because of urllib's default User-Agent. A descriptive application User-Agent like yours is the right setup." |
+| Error body | https://community.upstox.com/t/16038 | `"error_code":1010,"error_name":"browser_signature_banned"` ... `"retryable":false` ... `"what_you_should_do":"Do not retry. Your user-agent has been banned by the site owner."` |
+| Official SDK's User-Agent | https://github.com/upstox/upstox-python/blob/0516eb00c5081b6156ec75d762e49f0aa3305376/upstox_client/api_client.py#L75 | `self.user_agent = 'Swagger-Codegen/1.0.0/python'` (under the comment `# Set default User-Agent.`) |
+
+UNVERIFIED, so the tool does not claim them: whether the default `requests` User-Agent (`python-requests/x`) is blocked (staff only say "the requests library ... works too"), whether an empty User-Agent or `curl` is blocked, and why four users of the official SDK still report 1010 (t/18912, t/18910, t/18771, t/18826, no staff answer). Full notes: the Video 3 facts file kept with the video material.
 
 Not verified, therefore not in the code: any Kite message for a wrong api_key, the exact query
 parameters Kite appends besides request_token (the tool parses `status` and `action` if present

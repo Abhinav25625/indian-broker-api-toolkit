@@ -10,6 +10,7 @@ A small set of tested helpers for common Zerodha Kite Connect and Dhan API probl
 | `toolkit/dhan_security_id.py` | Find Dhan security IDs (equity, options, futures) from the official scrip master |
 | `toolkit/dhan_errors.py` | Explain Dhan error codes (DH-901 to DH-910, data API 800 to 814) |
 | `toolkit/dhan_order_check.py` | Check a Dhan place-order payload offline for the usual DH-905 / DH-906 causes |
+| `toolkit/upstox_ua_check.py` | Show the User-Agent your Python client sends and the staff-confirmed fix for Upstox Error 1010 |
 | `toolkit/rate_limiter.py` | Thread-safe token-bucket limiter for any broker SDK |
 
 ## Install
@@ -75,6 +76,18 @@ It checks the body you are about to POST to `/v2/orders` against Dhan's Place Or
 
 It never sends a request and never needs an access token. It cannot see the static IP whitelist, token expiry, market hours or margin: only Dhan checks those. Passing is not a guarantee that Dhan accepts the order.
 
+### Upstox Error 1010 (browser_signature_banned)
+
+```bash
+python -m toolkit.upstox_ua_check --demo          # short run, fits a 100-column terminal
+python -m toolkit.upstox_ua_check                 # same plus what does not fix it and the sources
+python -m toolkit.upstox_ua_check --snippet urllib      # or: requests
+```
+
+Upstox's API sits behind Cloudflare. A request that comes back `HTTP 403` with `Error 1010` / `browser_signature_banned` is, per an Upstox developer on the community forum, "triggered by how the request looks: Python urllib's default User-Agent (Python-urllib/3.x) gets blocked", not a block on your account, token or app. The fix they give is to send a descriptive `User-Agent` header (for example `MyApp/1.0`).
+
+The tool starts a tiny echo server on `127.0.0.1`, calls it with urllib, with `requests` (if installed) and with the fix, and prints the User-Agent each one really sent. It then prints the fix as a short snippet for both clients. It never calls Upstox and never needs a token (the snippets use the dummy `YOUR_ACCESS_TOKEN`). It does not claim anything about whether the default `requests` header is blocked, because no staff post or confirmed result says so; see [SOURCES.md](SOURCES.md).
+
 ### Rate limiter
 
 ```python
@@ -118,7 +131,7 @@ ruff check .
 
 Unit-tested offline; live calls use the official SDKs. The tests use a fake clock and a fixture CSV (real Dhan header, invented rows), so nothing touches the network.
 
-Not affiliated with Zerodha or Dhan. Not investment advice.
+Not affiliated with Zerodha, Dhan or Upstox. Not investment advice.
 
 Questions or need help adapting this to your setup? Open an issue.
 
